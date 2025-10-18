@@ -1,0 +1,133 @@
+# Workflow name that appears in GitHub Actions UI
+name: QA Environment - Scheduled Run
+
+# Trigger configuration for when this workflow should run
+on:
+  # Schedule trigger using cron syntax (minute hour day month day-of-week)
+  schedule:
+    # Runs every day at 4 AM UTC (0 minutes, 4th hour, every day, every month, every day of week)
+    - cron: '0 4 * * *'
+  # Allows manual workflow execution from GitHub Actions UI
+  workflow_dispatch:
+
+# Environment variables available to all jobs and steps in this workflow
+env:
+  ENVIRONMENT: qa  # Current environment identifier
+  NODE_ENV: staging  # Node.js environment mode (staging used for QA)
+
+# Jobs define the work to be done in this workflow
+jobs:
+  # Job identifier: build-and-test
+  build-and-test:
+    # Specifies the runner environment (Ubuntu latest version)
+    runs-on: ubuntu-latest
+    # Links to GitHub environment for protection rules and secrets
+    environment: qa
+    
+    # Sequential steps executed in this job
+    steps:
+      # Step 1: Clone the repository code to the runner
+      - name: Checkout code
+        # Uses official GitHub action to checkout code (v4 is the latest major version)
+        uses: actions/checkout@v4
+      
+      # Step 2: Install and configure Node.js
+      - name: Setup Node.js
+        # Uses official Node.js setup action (v4 is the latest major version)
+        uses: actions/setup-node@v4
+        with:
+          # Use Node.js version 22 (latest stable version as of 2024)
+          node-version: 'lts/*'
+          # Enable caching of npm dependencies to speed up subsequent runs
+          cache: 'npm'
+      
+      # Step 3: Install project dependencies
+      - name: Install dependencies
+        run: |
+          # Display message indicating dependency installation
+          echo "Installing dependencies for ${{ env.ENVIRONMENT }} environment"
+          # Uncomment to run clean install of dependencies from package-lock.json
+          # npm ci
+      
+      # Step 4: Run code quality checks
+      - name: Run linting
+        run: |
+          # Display message indicating linting process
+          echo "Running linting checks"
+          # Uncomment to execute linting script defined in package.json
+          # npm run lint
+      
+      # Step 5: Execute unit tests
+      - name: Run unit tests
+        run: |
+          # Display message indicating unit test execution
+          echo "Running unit tests for ${{ env.ENVIRONMENT }} environment"
+          # Uncomment to run unit test suite defined in package.json
+          # npm test
+      
+      # Step 6: Execute integration tests
+      - name: Run integration tests
+        run: |
+          # Display message indicating integration test execution
+          echo "Running integration tests for ${{ env.ENVIRONMENT }} environment"
+          # Uncomment to run integration tests that verify module interactions
+          # npm run test:integration
+      
+      # Step 7: Build the application for deployment
+      - name: Build application
+        run: |
+          # Display message indicating build process
+          echo "Building application for ${{ env.ENVIRONMENT }} environment"
+          # Uncomment to execute build script defined in package.json
+          # npm run build
+      
+      # Step 8: Execute smoke tests on build artifacts
+      - name: Run smoke tests
+        run: |
+          # Display message indicating smoke test execution
+          echo "Running smoke tests"
+          # Uncomment to run basic smoke tests that verify critical functionality
+          # npm run test:smoke
+      
+      # Step 9: Deploy to QA environment
+      - name: Deploy to QA
+        run: |
+          # Display message indicating deployment process
+          echo "Deploying to ${{ env.ENVIRONMENT }} environment"
+          # Add your specific deployment commands here (e.g., AWS, Azure, Vercel)
+      
+      # Step 10: Execute end-to-end tests post-deployment
+      - name: Run E2E tests
+        run: |
+          # Display message indicating E2E test execution
+          echo "Running end-to-end tests"
+          # Uncomment to run E2E tests that simulate real user scenarios
+          # npm run test:e2e
+      
+      # Step 11: Generate and save test reports
+      # Runs regardless of previous step outcomes (success, failure, or cancelled)
+      - name: Generate test report
+        if: always()
+        run: |
+          # Display message indicating report generation
+          echo "Generating test report for ${{ env.ENVIRONMENT }}"
+          # Generate test coverage and quality reports (e.g., using Jest, Mocha)
+          # Upload reports to artifacts or external service
+      
+      # Step 12: Send failure notification
+      # Only runs if any previous step in this job failed
+      - name: Notify on failure
+        if: failure()
+        run: |
+          # Display failure message
+          echo "QA deployment failed!"
+          # Add notification integration (e.g., Slack webhook, email service)
+      
+      # Step 13: Send success notification
+      # Only runs if all previous steps completed successfully
+      - name: Notify on success
+        if: success()
+        run: |
+          # Display success message
+          echo "QA deployment successful!"
+          # Add notification integration (e.g., Slack webhook, email service)
